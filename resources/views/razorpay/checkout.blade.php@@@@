@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Razorpay Payment</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+</head>
+<body>
+
+<button id="payBtn">Pay ₹99</button>
+
+<script>
+$.ajaxSetup({
+    headers: {
+        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+    }
+});
+
+$('#payBtn').on('click', function (e) {
+    // e.preventDefault();
+
+    $.ajax({
+        url: "{{ route('create.order.ajax') }}",
+        type: "POST",
+        success: function (response) {
+
+            // ✅ Create Razorpay ONLY after order created
+            var options = {
+                key: response.key,
+                amount: response.order.amount,
+                currency: "INR",
+                name: "My Laravel App",
+                description: "Test Payment",
+                order_id: response.order.id,
+
+                handler: function (response) {
+                    submitPayment(response);
+                },
+
+                theme: {
+                    color: "#3399cc"
+                }
+            };
+
+            var rzp = new Razorpay(options);
+            rzp.open();
+        },
+        error: function (xhr) {
+            alert('Order creation failed');
+            console.error(xhr.responseText);
+        }
+    });
+});
+
+// ✅ Centralized submit function
+function submitPayment(response) {
+    var form = document.createElement('form');
+    form.method = 'POST';
+    form.action = "{{ route('payment.verify') }}";
+
+    form.innerHTML = `
+        @csrf
+        <input type="hidden" name="razorpay_payment_id" value="${response.razorpay_payment_id}">
+        <input type="hidden" name="razorpay_order_id" value="${response.razorpay_order_id}">
+        <input type="hidden" name="razorpay_signature" value="${response.razorpay_signature}">
+    `;
+
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+
+</body>
+</html>
