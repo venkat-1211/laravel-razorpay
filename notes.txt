@@ -16,6 +16,25 @@ return [
 
 * first createorder api call pannittu, athula irunthu vara razorpay_orderid aa checkout api kku pass panni then payment panna apram intha checkout api vulla namma nammaloda url aa call pannuvom, so anga poittu namma status update pannanum. checkout api vulla payment captured(success) panna mattum thaan response varum, failure kku laam response varave varathu. so failure payments aa webhook la fetch panni update pannalam, illaina checkorderstatus api write panni thaan update panna mudium.Webhook thaan best. ipo webhook namma use pandratha iruntha https kku thaan work aagum. So local aa namma work panna checkstatus api thaan namma write pannanum. checkstatus intha api aa cron la run panni vidranum.
 
+* failed payment response aa checkorder + webhook use pannama fetch panna, 
+let rzp = new Razorpay(options);
+
+        rzp.on('payment.failed', function (response) {
+            $.post("{{ route('payment.failed') }}", {
+                _token: "{{ csrf_token() }}",
+                razorpay_order_id: response.error.metadata.order_id,
+                payment_id: response.error.metadata.payment_id,
+                payment_method: response.error.source,
+                failure_reason: response.error.description
+            }, function () {
+                alert("Payment Failed ❌");
+            });
+        });
+
+        rzp.open();
+
+ intha codes aa antha checkoutorder javascript code vulla add panni mention pannikkanum.
+
 * ivanga captured + failed rendu status thaan provide pandranga.
 
 * intha project la /check-payment-status intha route thaan checkorderstatus check pandra api.
